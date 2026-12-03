@@ -16,7 +16,7 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 class Transaction extends StatefulWidget {
-   final bool creditsOpen;
+  final bool creditsOpen;
   const Transaction({super.key, required this.creditsOpen});
 
   @override
@@ -33,37 +33,51 @@ class _TransactionState extends State<Transaction> {
     _scrollController = ScrollController()
       ..addListener(() {
         final provider = context.read<WalletProvider>();
-if (_scrollController.position.pixels >=
-        _scrollController.position.maxScrollExtent - 200 &&
-    !provider.isMoreLoading &&
-    provider.hasMore) {
-  provider.loadMore(context);
-}
-      
+        if (_scrollController.position.pixels >=
+                _scrollController.position.maxScrollExtent - 200 &&
+            !provider.isMoreLoading &&
+            provider.hasMore) {
+          provider.loadMore(context);
+        }
       });
 
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-        print("widget.creditsOpe");
-      print(widget.creditsOpen);
-      if (widget.creditsOpen) {
-        final walletProvider = context.read<WalletProvider>();
+    //   WidgetsBinding.instance.addPostFrameCallback((_) {
+    //       print("widget.creditsOpe");
+    //     print(widget.creditsOpen);
+    //     if (widget.creditsOpen) {
+    //       final walletProvider = context.read<WalletProvider>();
 
-        print("Current BALANCE ${walletProvider.currentBalance}");
+    //       print("Current BALANCE ${walletProvider.currentBalance}");
+    //       showAddMoneyBottomSheet(
+    //           context, "${walletProvider.currentBalance.toStringAsFixed(2)}");
+    //     }
+    //     context.read<WalletProvider>().fetchWallet(context);
+    //      context.read<PaymentProvider>().loadRazorpayKey(context);
+    //   });
+    // }
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final walletProvider = context.read<WalletProvider>();
+
+      await walletProvider.fetchWallet(context);
+
+      if (!mounted) return;
+
+      if (widget.creditsOpen) {
         showAddMoneyBottomSheet(
-            context, "${walletProvider.currentBalance.toStringAsFixed(2)}");
+            context, walletProvider.currentBalance.toStringAsFixed(2), "");
       }
-      context.read<WalletProvider>().fetchWallet(context);
-       context.read<PaymentProvider>().loadRazorpayKey(context);
+
+      context.read<PaymentProvider>().loadRazorpayKey(context);
     });
   }
-
 
   @override
   void dispose() {
     _scrollController.dispose();
     super.dispose();
   }
-   void _showFilterDialog(BuildContext context) {
+
+  void _showFilterDialog(BuildContext context) {
     final provider = context.read<WalletProvider>();
     WalletFilterType tempSelected = provider.selectedFilter;
 
@@ -76,7 +90,7 @@ if (_scrollController.position.pixels >=
             mainAxisSize: MainAxisSize.min,
             children: WalletFilterType.values.map((filter) {
               return RadioListTile<WalletFilterType>(
-                title:Text(filter.label),
+                title: Text(filter.label),
                 //  Text(filter.name),
                 value: filter,
                 groupValue: tempSelected,
@@ -98,28 +112,29 @@ if (_scrollController.position.pixels >=
     );
   }
 
-String _formatDate(String? isoDate) {
-  if (isoDate == null || isoDate.isEmpty) return "";
+  String _formatDate(String? isoDate) {
+    if (isoDate == null || isoDate.isEmpty) return "";
 
-  final parsed = DateTime.parse(isoDate);
+    final parsed = DateTime.parse(isoDate);
 
-  // Treat API time as UTC
-  final utcTime = DateTime.utc(
-    parsed.year,
-    parsed.month,
-    parsed.day,
-    parsed.hour,
-    parsed.minute,
-    parsed.second,
-    parsed.millisecond,
-    parsed.microsecond,
-  );
+    // Treat API time as UTC
+    final utcTime = DateTime.utc(
+      parsed.year,
+      parsed.month,
+      parsed.day,
+      parsed.hour,
+      parsed.minute,
+      parsed.second,
+      parsed.millisecond,
+      parsed.microsecond,
+    );
 
-  // Convert to IST
-  final istTime = utcTime.add(const Duration(hours: 5, minutes: 30));
+    // Convert to IST
+    final istTime = utcTime.add(const Duration(hours: 5, minutes: 30));
 
-  return DateFormat('EEE, MMM dd, yyyy hh:mm a').format(istTime);
-}
+    return DateFormat('EEE, MMM dd, yyyy hh:mm a').format(istTime);
+  }
+
   // String _formatDate(String? isoDate) {
   //   if (isoDate == null || isoDate.isEmpty) return "";
   //   final date = DateTime.parse(isoDate).toLocal();
@@ -132,7 +147,7 @@ String _formatDate(String? isoDate) {
       appBar: CommonAppBar(
         title: "Transactions",
         onBack: () {
-           Navigator.pushAndRemoveUntil(
+          Navigator.pushAndRemoveUntil(
             context,
             MaterialPageRoute(
               builder: (_) => MainTab(isLoggedIn: GlobalLists.islLogin),
@@ -143,33 +158,32 @@ String _formatDate(String? isoDate) {
       ),
       body: Consumer<WalletProvider>(
         builder: (context, provider, _) {
-          
           final transactions = provider.filteredTransactions;
 
-final visibleTransactions = transactions.where((tx) {
-  if (_selectedDate == null) return true;
+          final visibleTransactions = transactions.where((tx) {
+            if (_selectedDate == null) return true;
 
-  final date = _transactionDate(tx.createdOn?.toString());
-  if (date == null) return false;
+            final date = _transactionDate(tx.createdOn?.toString());
+            if (date == null) return false;
 
-  return date.year == _selectedDate!.year &&
-      date.month == _selectedDate!.month &&
-      date.day == _selectedDate!.day;
-}).toList();
+            return date.year == _selectedDate!.year &&
+                date.month == _selectedDate!.month &&
+                date.day == _selectedDate!.day;
+          }).toList();
 
-final rows = <_TransactionRow>[];
-String? previousDate;
+          final rows = <_TransactionRow>[];
+          String? previousDate;
 
-for (final tx in visibleTransactions) {
-  final dateKey = _dateHeading(tx.createdOn?.toString());
+          for (final tx in visibleTransactions) {
+            final dateKey = _dateHeading(tx.createdOn?.toString());
 
-  if (dateKey != previousDate) {
-    rows.add(_TransactionRow.header(dateKey));
-    previousDate = dateKey;
-  }
+            if (dateKey != previousDate) {
+              rows.add(_TransactionRow.header(dateKey));
+              previousDate = dateKey;
+            }
 
-  rows.add(_TransactionRow.item(tx));
-}
+            rows.add(_TransactionRow.item(tx));
+          }
 
           if (provider.isInitialLoading) {
             return const Center(child: CircularProgressIndicator());
@@ -178,8 +192,9 @@ for (final tx in visibleTransactions) {
           return ListView.builder(
             controller: _scrollController,
             padding: const EdgeInsets.all(20),
-            itemCount:
-                transactions.length + 2 + (provider.isMoreLoading ? 1 : 0),
+            itemCount: rows.length + 2 + (provider.isMoreLoading ? 1 : 0),
+            // itemCount:
+            //     transactions.length + 2 + (provider.isMoreLoading ? 1 : 0),
             itemBuilder: (context, index) {
               // 🔹 Wallet header
               if (index == 0) return _WalletSummaryCard();
@@ -202,30 +217,30 @@ for (final tx in visibleTransactions) {
               //   );
               // }
 
-if (index == 1) {
-  return Padding(
-    padding: const EdgeInsets.only(top: 20, bottom: 12),
-    child: Row(
-      children: [
-        const Expanded(
-          child: Text(
-            'Payment History',
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w800,
-              color: Color(0xFF101B36),
-            ),
-          ),
-        ),
-        _historyTab('All', provider),
-        const SizedBox(width: 4),
-        _historyTab('Debit', provider),
-        const SizedBox(width: 4),
-        _historyTab('Credit', provider),
-      ],
-    ),
-  );
-}
+              if (index == 1) {
+                return Padding(
+                  padding: const EdgeInsets.only(top: 20, bottom: 12),
+                  child: Row(
+                    children: [
+                      const Expanded(
+                        child: Text(
+                          'Payment History',
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w800,
+                            color: Color(0xFF101B36),
+                          ),
+                        ),
+                      ),
+                      _historyTab('All', provider),
+                      const SizedBox(width: 4),
+                      _historyTab('Debit', provider),
+                      const SizedBox(width: 4),
+                      _historyTab('Credit', provider),
+                    ],
+                  ),
+                );
+              }
 
 // if (index == 1) {
 //   return Padding(
@@ -251,146 +266,197 @@ if (index == 1) {
 //     ),
 //   );
 // }
+              final rowIndex = index - 2;
 
-              final txIndex = index - 2;
+// Show transaction rows
+              if (rowIndex < rows.length) {
+                final row = rows[rowIndex];
 
-              // 🔹 Bottom loader
-              if (txIndex == transactions.length && provider.hasMore) {
-                return const Padding(
-                  padding: EdgeInsets.all(16),
-                  child: Center(child: CircularProgressIndicator()),
+                // Date heading
+                if (row.isDateHeader) {
+                  return Padding(
+                    padding: const EdgeInsets.only(
+                      top: 2,
+                      bottom: 10,
+                    ),
+                    child: Text(
+                      row.heading,
+                      style: const TextStyle(
+                        color: Color(0xFF697487),
+                        fontSize: 10,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 0.2,
+                      ),
+                    ),
+                  );
+                }
+
+                // Get transaction from the row itself
+                final tx = row.transaction;
+
+                final isCredit = tx.transactionType == "Credit";
+
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: _TransactionTile(
+                    item: _Tx(
+                      tx.transactionType ?? "",
+                      "₹${tx.amount ?? 0}",
+                      _formatDate(tx.createdOn?.toString()),
+                      isCredit,
+                      tx.additionalInfo1 ?? "",
+                      tx.recId ?? "",
+                      tx.chargingSessionId ?? "",
+                    ),
+                  ),
                 );
               }
 
-final rowIndex = index - 2;
+// Pagination loader
+              if (provider.isMoreLoading) {
+                return const Padding(
+                  padding: EdgeInsets.all(16),
+                  child: Center(
+                    child: CircularProgressIndicator(),
+                  ),
+                );
+              }
+
+              return const SizedBox.shrink();
+//               final txIndex = index - 2;
+
+//               // 🔹 Bottom loader
+//               if (txIndex == transactions.length && provider.hasMore) {
+//                 return const Padding(
+//                   padding: EdgeInsets.all(16),
+//                   child: Center(child: CircularProgressIndicator()),
+//                 );
+//               }
+
+// final rowIndex = index - 2;
 
 // Show pagination loader at the bottom.
-if (rowIndex >= rows.length) {
-  if (provider.isMoreLoading) {
-    return const Padding(
-      padding: EdgeInsets.all(16),
-      child: Center(child: CircularProgressIndicator()),
-    );
-  }
-  return const SizedBox.shrink();
-}
+// if (rowIndex >= rows.length) {
+//   if (provider.isMoreLoading) {
+//     return const Padding(
+//       padding: EdgeInsets.all(16),
+//       child: Center(child: CircularProgressIndicator()),
+//     );
+//   }
+//   return const SizedBox.shrink();
+// }
 
-final row = rows[rowIndex];
+// final row = rows[rowIndex];
 
-// Show date heading: TODAY, THU, 15 OCT 2026, etc.
-if (row.isDateHeader) {
-  return Padding(
-    padding: const EdgeInsets.only(top: 2, bottom: 10),
-    child: Text(
-      row.heading,
-      style: const TextStyle(
-        color: Color(0xFF697487),
-        fontSize: 10,
-        fontWeight: FontWeight.w800,
-        letterSpacing: 0.2,
-      ),
-    ),
-  );
-}
-              final tx = transactions[txIndex];
-              
-              final isCredit = tx.transactionType == "Credit";
+// // Show date heading: TODAY, THU, 15 OCT 2026, etc.
+// if (row.isDateHeader) {
+//   return Padding(
+//     padding: const EdgeInsets.only(top: 2, bottom: 10),
+//     child: Text(
+//       row.heading,
+//       style: const TextStyle(
+//         color: Color(0xFF697487),
+//         fontSize: 10,
+//         fontWeight: FontWeight.w800,
+//         letterSpacing: 0.2,
+//       ),
+//     ),
+//   );
+// }
+//               final tx = transactions[txIndex];
 
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: _TransactionTile(
-                  item: _Tx(
-                    tx.transactionType ?? "",
-                    "₹${tx.amount ?? 0}",
-                    _formatDate(tx.createdOn?.toString()),
-                    isCredit,
-                    tx.additionalInfo1 ?? "",
-                    tx.recId ?? "",
-                     tx.chargingSessionId ?? ""
-                   
-                  ),
-                ),
-              );
+//               final isCredit = tx.transactionType == "Credit";
+
+//               return Padding(
+//                 padding: const EdgeInsets.only(bottom: 12),
+//                 child: _TransactionTile(
+//                   item: _Tx(
+//                     tx.transactionType ?? "",
+//                     "₹${tx.amount ?? 0}",
+//                     _formatDate(tx.createdOn?.toString()),
+//                     isCredit,
+//                     tx.additionalInfo1 ?? "",
+//                     tx.recId ?? "",
+//                      tx.chargingSessionId ?? ""
+
+//                   ),
+//                 ),
+//               );
             },
           );
         },
       ),
     );
   }
-  
-Widget _historyTab(String label, WalletProvider provider) {
-  final selected = provider.filterLabel.toLowerCase() ==
-      label.toLowerCase();
 
-  return GestureDetector(
-    onTap: () {
-      final filter = WalletFilterType.values.firstWhere(
-        (value) => value.label.toLowerCase() == label.toLowerCase(),
-        orElse: () => provider.selectedFilter,
-      );
-      provider.changeFilter(filter);
-    },
-    child: Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 13,
-        vertical: 9,
-      ),
-      decoration: BoxDecoration(
-        color: selected
-            ? const Color(0xFF142D70)
-            : Colors.transparent,
-        borderRadius: BorderRadius.circular(22),
-      ),
-      child: Text(
-        label,
-        style: TextStyle(
-          color: selected
-              ? Colors.white
-              : const Color(0xFF647084),
-          fontSize: 11,
-          fontWeight: FontWeight.w600,
+  Widget _historyTab(String label, WalletProvider provider) {
+    final selected = provider.filterLabel.toLowerCase() == label.toLowerCase();
+
+    return GestureDetector(
+      onTap: () {
+        final filter = WalletFilterType.values.firstWhere(
+          (value) => value.label.toLowerCase() == label.toLowerCase(),
+          orElse: () => provider.selectedFilter,
+        );
+        provider.changeFilter(filter);
+      },
+      child: Container(
+        padding: const EdgeInsets.symmetric(
+          horizontal: 13,
+          vertical: 9,
+        ),
+        decoration: BoxDecoration(
+          color: selected ? const Color(0xFF142D70) : Colors.transparent,
+          borderRadius: BorderRadius.circular(22),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            color: selected ? Colors.white : const Color(0xFF647084),
+            fontSize: 11,
+            fontWeight: FontWeight.w600,
+          ),
         ),
       ),
-    ),
-  );
-}
-
-DateTime? _transactionDate(String? isoDate) {
-  if (isoDate == null || isoDate.isEmpty) return null;
-
-  final parsed = DateTime.parse(isoDate);
-
-  // API timestamp is treated as UTC, then converted to IST.
-  return DateTime.utc(
-    parsed.year,
-    parsed.month,
-    parsed.day,
-    parsed.hour,
-    parsed.minute,
-    parsed.second,
-    parsed.millisecond,
-    parsed.microsecond,
-  ).add(const Duration(hours: 5, minutes: 30));
-}
-
-String _dateHeading(String? isoDate) {
-  final date = _transactionDate(isoDate);
-  if (date == null) return 'UNKNOWN DATE';
-
-  final now = DateTime.now();
-  final today = DateTime(now.year, now.month, now.day);
-  final transactionDay = DateTime(date.year, date.month, date.day);
-
-  if (transactionDay == today) {
-    return 'TODAY';
+    );
   }
 
-  return DateFormat('EEE, dd MMM yyyy').format(date).toUpperCase();
-}
-DateTime? _selectedDate;
+  DateTime? _transactionDate(String? isoDate) {
+    if (isoDate == null || isoDate.isEmpty) return null;
 
+    final parsed = DateTime.parse(isoDate);
 
+    // API timestamp is treated as UTC, then converted to IST.
+    return DateTime.utc(
+      parsed.year,
+      parsed.month,
+      parsed.day,
+      parsed.hour,
+      parsed.minute,
+      parsed.second,
+      parsed.millisecond,
+      parsed.microsecond,
+    ).add(const Duration(hours: 5, minutes: 30));
+  }
+
+  String _dateHeading(String? isoDate) {
+    final date = _transactionDate(isoDate);
+    if (date == null) return 'UNKNOWN DATE';
+
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final transactionDay = DateTime(date.year, date.month, date.day);
+
+    if (transactionDay == today) {
+      return 'TODAY';
+    }
+
+    return DateFormat('EEE, dd MMM yyyy').format(date).toUpperCase();
+  }
+
+  DateTime? _selectedDate;
 }
+
 class _TransactionRow {
   final bool isDateHeader;
   final String heading;
@@ -404,9 +470,6 @@ class _TransactionRow {
       : isDateHeader = false,
         heading = '';
 }
-
-
-
 
 class _TransactionSection extends StatefulWidget {
   const _TransactionSection();
@@ -433,12 +496,10 @@ class _TransactionSectionState extends State<_TransactionSection> {
 
   @override
   Widget build(BuildContext context) {
-   
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
       child: Consumer<WalletProvider>(
         builder: (context, provider, _) {
-          
           final transactions = provider.filteredTransactions;
 
           // 🔹 Initial loading
@@ -480,8 +541,8 @@ class _TransactionSectionState extends State<_TransactionSection> {
                 controller: _scrollController,
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
-                itemCount: transactions.length +
-                    (provider.isMoreLoading ? 1 : 0),
+                itemCount:
+                    transactions.length + (provider.isMoreLoading ? 1 : 0),
                 itemBuilder: (context, index) {
                   // 🔹 Bottom loader
                   if (index == transactions.length) {
@@ -492,22 +553,22 @@ class _TransactionSectionState extends State<_TransactionSection> {
                   }
 
                   final tx = transactions[index];
-                    
+
                   final isCredit = tx.transactionType == "Credit";
-               
+
                   return Padding(
                     padding: const EdgeInsets.only(bottom: 12),
                     child: _TransactionTile(
                       item: _Tx(
-                        tx.transactionType ?? "",
-                        "₹${tx.amount ?? 0}",
-                        
-                        _formatDate(tx.createdOn?.toString()),
-                        isCredit,
-                        tx.additionalInfo1 ?? "",
-                        tx.recId ?? "",
-                         tx.chargingSessionId ??""
-                      ),
+                          tx.transactionType ?? "",
+                          "₹${tx.amount ?? 0}",
+                          // tx.paymentRecId!,
+
+                          _formatDate(tx.createdOn?.toString()),
+                          isCredit,
+                          tx.additionalInfo1 ?? "",
+                          tx.recId ?? "",
+                          tx.chargingSessionId ?? ""),
                     ),
                   );
                 },
@@ -598,10 +659,11 @@ class _Tx {
   final String amount;
   final String time;
   final String sessionID;
-   final String chargingSessionID;
+  final String chargingSessionID;
   final bool isCredit;
 
-  _Tx(this.title, this.amount, this.time, this.isCredit, this.orderId,  this.sessionID,  this.chargingSessionID);
+  _Tx(this.title, this.amount, this.time, this.isCredit, this.orderId,
+      this.sessionID, this.chargingSessionID);
 }
 
 class _TransactionTile extends StatelessWidget {
@@ -612,7 +674,7 @@ class _TransactionTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isCredit = item.isCredit;
-
+    print(item.amount);
     return Container(
       padding: const EdgeInsets.symmetric(
         horizontal: 12,
@@ -635,17 +697,14 @@ class _TransactionTile extends StatelessWidget {
             width: 38,
             height: 38,
             decoration: BoxDecoration(
-              color: isCredit
-                  ? const Color(0xFFE4F8EC)
-                  : const Color(0xFFFFEAEA),
+              color:
+                  isCredit ? const Color(0xFFE4F8EC) : const Color(0xFFFFEAEA),
               shape: BoxShape.circle,
             ),
             child: Icon(
-              isCredit
-                  ? Icons.call_made : Icons.call_received,
-              color: isCredit
-                  ? const Color(0xFF2FC46D)
-                  : const Color(0xFFFF3030),
+              isCredit ? Icons.call_made : Icons.call_received,
+              color:
+                  isCredit ? const Color(0xFF2FC46D) : const Color(0xFFFF3030),
               size: 18,
             ),
           ),
@@ -681,9 +740,8 @@ class _TransactionTile extends StatelessWidget {
             style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w900,
-              color: isCredit
-                  ? const Color(0xFF20A85A)
-                  : const Color(0xFFFF3030),
+              color:
+                  isCredit ? const Color(0xFF20A85A) : const Color(0xFFFF3030),
             ),
           ),
         ],
@@ -717,7 +775,7 @@ class _TransactionTile extends StatelessWidget {
 //         //   MaterialPageRoute(
 //         //     builder: (_) => BookingDetailsScreen(recID: item.sessionID,
 //         //     bookingType:  (item.chargingSessionID==""|| item.chargingSessionID==null)?"P": "L",
-            
+
 //         //     ),
 //         //   ),
 //         // );
@@ -749,7 +807,7 @@ class _TransactionTile extends StatelessWidget {
 //             Expanded(
 //               child: Column(
 //                 crossAxisAlignment: CrossAxisAlignment.start,
-                
+
 //                 children: [
 //                     // Text(item.sessionID,
 //                     //   style: const TextStyle(
@@ -829,11 +887,11 @@ class _WalletSummaryCard extends StatelessWidget {
               const SizedBox(height: 16),
               Row(
                 children: [
-                  _creditChip('+500'),
+                  _creditChip('+500', context),
                   const SizedBox(width: 8),
-                  _creditChip('+1000'),
+                  _creditChip('+1000', context),
                   const SizedBox(width: 8),
-                  _creditChip('+1500'),
+                  _creditChip('+1500', context),
                 ],
               ),
               const SizedBox(height: 10),
@@ -842,10 +900,8 @@ class _WalletSummaryCard extends StatelessWidget {
                 height: 40,
                 child: ElevatedButton(
                   onPressed: () {
-                    showAddMoneyBottomSheet(
-                      context,
-                      provider.currentBalance.toStringAsFixed(2),
-                    );
+                    showAddMoneyBottomSheet(context,
+                        provider.currentBalance.toStringAsFixed(2), "");
                   },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: const Color(0xFF2FC46D),
@@ -855,10 +911,7 @@ class _WalletSummaryCard extends StatelessWidget {
                       borderRadius: BorderRadius.circular(24),
                     ),
                   ),
-                  child:  Text(
-                    'Add Credits',
-                    style:LoginText.buttonLabel
-                  ),
+                  child: Text('Add Credits', style: LoginText.buttonLabel),
                 ),
               ),
             ],
@@ -868,22 +921,52 @@ class _WalletSummaryCard extends StatelessWidget {
     );
   }
 
-  Widget _creditChip(String amount) {
+  Widget _creditChip(String amount, BuildContext context) {
     return Expanded(
-      child: Container(
-        height: 38,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
+      child: GestureDetector(
+        onTap: () {
+          final selectedAmount = int.parse(
+            amount.replaceAll('+', ''),
+          );
+
+          final walletProvider = context.read<WalletProvider>();
+
+          showAddMoneyBottomSheet(
+              context,
+              walletProvider.currentBalance.toStringAsFixed(2),
+              selectedAmount.toString());
+        },
+        child: Container(
+         padding: const EdgeInsets.symmetric(vertical: 5),
+alignment: Alignment.center,
+ decoration: BoxDecoration(
           color: const Color(0xFF354D89),
           borderRadius: BorderRadius.circular(22),
         ),
-        child: Text(
-          amount,
-          style:LoginText.buttonLabelnormal,
+          child: Text(
+            amount,
+            style:LoginText.buttonLabelnormal,
+          ),
         ),
       ),
     );
   }
+  // Widget _creditChip(String amount) {
+  //   return Expanded(
+  //     child: Container(
+  //       height: 38,
+  //       alignment: Alignment.center,
+  //       decoration: BoxDecoration(
+  //         color: const Color(0xFF354D89),
+  //         borderRadius: BorderRadius.circular(22),
+  //       ),
+  //       child: Text(
+  //         amount,
+  //         style:LoginText.buttonLabelnormal,
+  //       ),
+  //     ),
+  //   );
+  // }
 }
 
 // class _WalletSummaryCard extends StatelessWidget {

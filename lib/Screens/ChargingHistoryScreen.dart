@@ -659,6 +659,7 @@ Row(children: [
                                       data.durationMinutes?.toString() ?? "0",
                                   stationName: data.locationName ?? "",
                                   ConnectorGunID: data.connectorId ?? "",
+                                  connectorName: ""
                                 ),
                               ),
                             ),
@@ -1072,6 +1073,7 @@ Row(
                                   stationName: data.chargingStationName ?? "",
                                   ConnectorGunID:
                                       data.chargingGun?.connectorId ?? "",
+                                      connectorName: data.connectorName ?? ""
                                 ),
                               ),
                             ),

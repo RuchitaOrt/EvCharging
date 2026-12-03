@@ -421,8 +421,8 @@ authorizationReference="${response.data!.raw!.authorizationReference!}";
                                               stationName: 
                                              
                                               "",
-                                              ConnectorGunID: response.data!.connectorId ?? ""
-                                              
+                                              ConnectorGunID: response.data!.connectorId ?? "",
+                                              connectorName:  "",
                                               ),
                                         ),
                                       ),
@@ -491,8 +491,8 @@ if (response is LocalStartUnifiedChargingSessionResponse) {
                                               stationName: 
                                               // response.data!.session!.chargingStationName ?? 
                                               "",
-                                              ConnectorGunID: response.data!.connectorId ?? ""
-                                              
+                                              ConnectorGunID: response.data!.connectorId ?? "",
+                                              connectorName: "",
                                               ),
                                         ),
                                       ),

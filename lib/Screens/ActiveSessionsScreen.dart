@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:HyCharge/Provider/ActiveSessionProvider.dart';
 import 'package:HyCharge/Provider/ChargingProvider.dart';
 import 'package:HyCharge/Screens/ChargingHistoryScreen.dart';
@@ -226,6 +228,7 @@ class _ActiveSessionsScreenState extends State<ActiveSessionsScreen>
               builder: (_) => SessionChargingScreen(
                 args: SessionChargingArgs(
                     sessionId: session?.recId ?? "",
+                    connectorName: session.connectorName ?? "",
                     status: session?.status ?? "",
                     cost: session?.chargingTotalFee?.toString() ?? "0",
                     unitConsumed: session?.energyTransmitted?.toString() ?? "0",
@@ -239,6 +242,7 @@ class _ActiveSessionsScreenState extends State<ActiveSessionsScreen>
                     duration: session.duration?.toString() ?? "0",
                     stationName: session.chargingStationName ?? "",
                     ConnectorGunID: session.chargingGunId ?? "",
+                    
                     isActive: true),
               ),
             ),
@@ -342,11 +346,19 @@ class _ActiveSessionsScreenState extends State<ActiveSessionsScreen>
                       ),
                     ),
                     Expanded(
-                      child: _infoChip(
-                        Icons.timer,
-                        "Duration",
-                        session.duration!.split('.').first,
-                      ),
+                      child: 
+                      // _infoChip(
+                      //   Icons.timer,
+                      //   "Duration",
+                      //   session.duration!.split('.').first,
+                      // ),
+                      _infoChipDuration(
+  Icons.timer,
+  "Duration",
+  LiveDurationText(
+    duration: session.duration ?? "00:00:00",
+  ),
+),
                     ),
                     Expanded(
                       child: _infoChip(
@@ -372,7 +384,7 @@ class _ActiveSessionsScreenState extends State<ActiveSessionsScreen>
                         final response =
                             await providerEndSession.endUnifiedSession(
                                 context: context,
-                                sessionId: session.recId!, // 🔑 station id
+                                sessionId:session.recId!.contains("L")?session.recId!:"L:${session.recId!}", // 🔑 station id
                                 endMeterReading:
                                     session.endMeterReading!.toString());
 
@@ -438,6 +450,7 @@ class _ActiveSessionsScreenState extends State<ActiveSessionsScreen>
                     sessionId:session?.sessionId?.contains("P") == true
     ? "${session?.sessionId}"
     : "P:${session?.sessionId ?? ""}",
+    connectorName:  "",
                     //session?.sessionId!.contains("P")?"${session?.sessionId}": "P: ${session?.sessionId}" ?? "",
                     status: session?.status ?? "",
                     cost: session?.totalCost?.toString() ?? "0",
@@ -452,6 +465,7 @@ class _ActiveSessionsScreenState extends State<ActiveSessionsScreen>
                     duration: session?.durationMinutes?.toString() ?? "0",
                     stationName: session.locationName ?? "",
                     ConnectorGunID: session.connectorId ?? "",
+                    
                     isActive: true),
               ),
             ),
@@ -555,11 +569,19 @@ class _ActiveSessionsScreenState extends State<ActiveSessionsScreen>
                       ),
                     ),
                     Expanded(
-                      child: _infoChip(
-                        Icons.timer,
-                        "Duration",
-                        session.durationMinutes!.toString().split('.').first,
-                      ),
+                      child:
+                      //  _infoChip(
+                      //   Icons.timer,
+                      //   "Duration",
+                      //   session.durationMinutes!.toString().split('.').first,
+                      // ),
+                      _infoChipDuration(
+  Icons.timer,
+  "Duration",
+  LiveDurationText(
+    duration: session.durationMinutes?.toString() ?? "00:00:00",
+  ),
+),
                     ),
                     Expanded(
                       child: _infoChip(
@@ -585,7 +607,7 @@ class _ActiveSessionsScreenState extends State<ActiveSessionsScreen>
                         final response =
                             await providerEndSession.endUnifiedSession(
                                 context: context,
-                                sessionId: "P:${session.sessionId!}", // 🔑 station id
+                                sessionId:session.sessionId!.contains("P")?session.sessionId!: "P:${session.sessionId!}", // 🔑 station id
                                 endMeterReading:"0");
                                     // session.endMeterReading!.toString());
 
@@ -647,6 +669,119 @@ class _ActiveSessionsScreenState extends State<ActiveSessionsScreen>
           ),
         ),
       ],
+    );
+  }
+
+  Widget _infoChipDuration(
+  IconData icon,
+  String title,
+  Widget value,
+) {
+  return Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Row(
+        children: [
+          Icon(icon, size: 14),
+          const SizedBox(width: 4),
+          Text(title),
+        ],
+      ),
+      const SizedBox(height: 5),
+      value,
+    ],
+  );
+}
+}
+class LiveDurationText extends StatefulWidget {
+  final String duration;
+
+  const LiveDurationText({
+    super.key,
+    required this.duration,
+  });
+
+  @override
+  State<LiveDurationText> createState() => _LiveDurationTextState();
+}
+
+class _LiveDurationTextState extends State<LiveDurationText> {
+  late Duration elapsedDuration;
+  Timer? timer;
+
+  @override
+  void initState() {
+    super.initState();
+
+    elapsedDuration = _parseDuration(widget.duration);
+
+    timer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) {
+        setState(() {
+          elapsedDuration += const Duration(seconds: 1);
+        });
+      }
+    });
+  }
+
+  Duration _parseDuration(String value) {
+    try {
+      // Remove milliseconds if present.
+      final cleanValue = value.split('.').first;
+      final parts = cleanValue.split(':');
+
+      if (parts.length == 3) {
+        return Duration(
+          hours: int.parse(parts[0]),
+          minutes: int.parse(parts[1]),
+          seconds: int.parse(parts[2]),
+        );
+      }
+
+      // If API returns a numeric duration in minutes.
+      if (parts.length == 1) {
+        return Duration(minutes: int.parse(parts[0]));
+      }
+    } catch (e) {
+      debugPrint("Duration parsing error: $e");
+    }
+
+    return Duration.zero;
+  }
+
+  String _formatDuration(Duration duration) {
+    final hours = duration.inHours;
+    final minutes = duration.inMinutes.remainder(60);
+    final seconds = duration.inSeconds.remainder(60);
+
+    return '${hours.toString().padLeft(2, '0')}:'
+        '${minutes.toString().padLeft(2, '0')}:'
+        '${seconds.toString().padLeft(2, '0')}';
+  }
+
+  @override
+  void didUpdateWidget(covariant LiveDurationText oldWidget) {
+    super.didUpdateWidget(oldWidget);
+
+    if (oldWidget.duration != widget.duration) {
+      elapsedDuration = _parseDuration(widget.duration);
+    }
+  }
+
+  @override
+  void dispose() {
+    timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      _formatDuration(elapsedDuration),
+      style: const TextStyle(
+        fontSize: 12,
+        color: Colors.grey,
+      ),
     );
   }
 }

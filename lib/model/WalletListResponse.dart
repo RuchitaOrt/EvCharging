@@ -48,7 +48,7 @@ class WalletTransaction {
   final String? currentCreditBalance;
   final String? transactionType;
   final String? paymentRecId;
-  final num? amount;
+  final dynamic amount;
   final String? chargingSessionId;
   final String? additionalInfo1;
   final String? additionalInfo2;

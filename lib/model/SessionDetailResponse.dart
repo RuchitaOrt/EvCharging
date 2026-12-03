@@ -36,6 +36,8 @@ class SessionDetailData {
   dynamic? meterStart;
   dynamic? meterCurrent;
   dynamic energyDelivered;
+  dynamic currentPowerKw;
+  dynamic connectorName;
   dynamic cost;
   dynamic currency;
   dynamic? locationName;
@@ -63,6 +65,8 @@ class SessionDetailData {
     required this.energyDelivered,
     required this.cost,
     required this.currency,
+    this.currentPowerKw,
+    this.connectorName,
     this.locationName,
     this.partnerName,
     this.stationId,
@@ -85,6 +89,8 @@ class SessionDetailData {
       isActive: json["isActive"] ?? false,
       startTime: json["startTime"],
       endTime: json["endTime"],
+      currentPowerKw:json['currentPowerKw'] ?? "0.0",
+      connectorName:json['connectorName']?? "",
       meterStart: json["meterStart"] != null
           ? (json["meterStart"]).toString()
           : null,
@@ -133,6 +139,8 @@ class SessionDetailData {
         "meterStart": meterStart,
         "meterCurrent": meterCurrent,
         "energyDelivered": energyDelivered,
+        "currentPowerKw":currentPowerKw,
+        "connectorName":connectorName,
         "cost": cost,
         "currency": currency,
         "locationName": locationName,

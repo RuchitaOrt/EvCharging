@@ -2,22 +2,19 @@ import 'package:HyCharge/Provider/PaymentProvider.dart';
 import 'package:HyCharge/Provider/WalletProvider.dart';
 import 'package:HyCharge/Utils/AuthStorage.dart';
 import 'package:HyCharge/Utils/ShowDialog.dart';
-import 'package:HyCharge/Utils/commoncolors.dart';
-import 'package:HyCharge/Utils/commonstrings.dart';
-import 'package:HyCharge/widget/custom_text_field_widget.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 void showAddMoneyBottomSheet(
   BuildContext context,
   String currentBalance,
+  String selectedAmountValue
 ) {
   final provider = context.read<WalletProvider>();
   final _amountController = TextEditingController();
   final _infoController = TextEditingController();
-
+_amountController.text=selectedAmountValue;
   String transactionType = "Credit";
-  int? selectedAmount;
-
+int? selectedAmount = int.tryParse(selectedAmountValue);
   const navy = Color(0xFF142B70);
   const lightBlue = Color(0xFFEAF0FC);
   const borderColor = Color(0xFFD9E1EF);

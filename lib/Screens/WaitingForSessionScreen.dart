@@ -77,6 +77,7 @@ class _WaitingForSessionScreenState
                 stationName: '',
                 ConnectorGunID: widget.connectorId,
                 isActive: true,
+                connectorName: ""
               ),
             ),
           ),

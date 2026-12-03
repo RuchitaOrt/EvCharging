@@ -49,6 +49,7 @@ class _SessionChargingScreenState extends State<SessionChargingScreen>
   String? batteryPercentage = "0";
   String? endMeterReading;
   String? stationName;
+  String? connectorName;
   String? ConnectorGunID;
   Timer? _durationTimer;
   DateTime? _sessionStartTime;
@@ -82,6 +83,9 @@ String? sessionId;
     stationName = widget.args.stationName;
     endMeterReading = widget.args.endMeterReading;
     ConnectorGunID = widget.args.ConnectorGunID;
+     connectorName=widget.args.connectorName;
+
+    
 
     _controller = AnimationController(
       vsync: this,
@@ -344,7 +348,19 @@ Future<void> _waitForSession() async {
 
 
 bool _isPollingRequestInProgress = false;
+Future<void> _refreshSessionDetails() async {
+  if (!mounted) return;
 
+  // If session ID is not available yet, retry session confirmation.
+  final id = _sessionId;
+
+  if (id == null || id.isEmpty) {
+    await _waitForSessionId();
+    return;
+  }
+
+  await _fetchSessionDetails();
+} 
 void _startPolling() {
   _refreshTimer?.cancel();
 
@@ -376,7 +392,7 @@ Future<void> _fetchSessionDetails() async {
           context: context,
           sessionId: id,
         );
-
+print("RUCH");
     if (!mounted || res?.data == null) return;
 
     final data = res!.data!;
@@ -393,9 +409,8 @@ Future<void> _fetchSessionDetails() async {
     final newUnitConsumed =
         apiEnergy?.toString() ?? unitConsumed ?? '0';
 
-    final newOutputPower = apiEnergy != null
-        ? '$apiEnergy kWh'
-        : outputPower ?? '0 kWh';
+    final newOutputPower =  
+    data.currentPowerKw?.toString() ?? '0 kWh';
 
     final batteryValue = data.isActive == true
         ? data.batteryStateOfCharge?.currentSoC
@@ -424,14 +439,16 @@ Future<void> _fetchSessionDetails() async {
       cost = newCost;
        print("COST 2 ${cost}");
       unitConsumed = newUnitConsumed;
-      outputPower = newOutputPower;
+      outputPower = newOutputPower.toString();
+       print("outputPower 2 ${outputPower}");
       batteryPercentage = newBatteryPercentage;
       endMeterReading = newEndMeterReading;
       stationName = newStationName;
+      connectorName=data.connectorName;
     });
-print("UI COST setState $cost");
-    print("UI UNIT setState $unitConsumed");
-    print("UI OUTPUT setState $outputPower");
+// print("UI COST setState $cost");
+//     print("UI UNIT setState $unitConsumed");
+     print("UI OUTPUT setState $outputPower");
     if (data.isActive == false ||
         newStatus.toUpperCase() == 'COMPLETED') {
       _refreshTimer?.cancel();
@@ -444,7 +461,7 @@ print("UI COST setState $cost");
       if (!mounted) return;
 
       showToast('Charging session completed');
-      print("Session ID 1 ${id}");
+      // print("Session ID 1 ${id}");
         Navigator.push(
             routeGlobalKey.currentContext!,
             MaterialPageRoute(builder: (context) =>
@@ -718,7 +735,9 @@ Widget build(BuildContext context) {
                                   ),
                                 ),
                               ),
+                             
                             ],
+                            
                           ),
                         ],
                       ),
@@ -748,6 +767,35 @@ Widget build(BuildContext context) {
                              
                               
                     ),
+                    Consumer<ChargingProvider>(
+  builder: (context, chargingProvider, child) {
+    return IconButton(
+      onPressed: _isPollingRequestInProgress
+          ? null
+          : _refreshSessionDetails,
+      icon: _isPollingRequestInProgress
+          ? const SizedBox(
+              height: 17,
+              width: 17,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                color: Color(0xFF142D78),
+              ),
+            )
+          : const Icon(
+              Icons.refresh_rounded,
+              size: 18,
+              color: Color(0xFF142D78),
+            ),
+      padding: EdgeInsets.zero,
+      constraints: const BoxConstraints(
+        minWidth: 30,
+        minHeight: 30,
+      ),
+      tooltip: 'Refresh session details',
+    );
+  },
+),
                   ],
                 ),
               ),
@@ -991,14 +1039,14 @@ Widget build(BuildContext context) {
                               fontSize: 12,
                             ),
                           ),
-                          // const SizedBox(height: 3),
-                          // Text(
-                          //   'Connector ${ConnectorGunID ?? '--'}',
-                          //   style: TextStyle(
-                          //     color: muted,
-                          //     fontSize: 12,
-                          //   ),
-                          // ),
+                          const SizedBox(height: 3),
+                       ( connectorName==""||connectorName==null)?Container():  Text(
+                            '${connectorName}',
+                            style: TextStyle(
+                              color: muted,
+                              fontSize: 12,
+                            ),
+                          ),
                         ],
                       ),
                     ),
@@ -1826,31 +1874,31 @@ void _navigateBack() {
     );
   }
 
-  Widget _infoGrid() {
-    print("UI COST $cost");
-    print("UI UNIT $unitConsumed");
-    print("UI OUTPUT $outputPower");
+  // Widget _infoGrid() {
+  //   print("UI COST $cost");
+  //   print("UI UNIT $unitConsumed");
+  //   print("UI OUTPUT $outputPower");
 
-    return GridView.count(
-      crossAxisCount: 2,
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      padding: const EdgeInsets.all(16),
-      crossAxisSpacing: 8,
-      mainAxisSpacing: 12,
-      childAspectRatio: 1.8,
-      children: [
-        _infoCard("Amount", "₹ ${"${cost}" ?? 0}", CommonImagePath.current),
+  //   return GridView.count(
+  //     crossAxisCount: 2,
+  //     shrinkWrap: true,
+  //     physics: const NeverScrollableScrollPhysics(),
+  //     padding: const EdgeInsets.all(16),
+  //     crossAxisSpacing: 8,
+  //     mainAxisSpacing: 12,
+  //     childAspectRatio: 1.8,
+  //     children: [
+  //       _infoCard("Amount", "₹ ${"${cost}" ?? 0}", CommonImagePath.current),
        
-        _infoCard(
-            "Units ", "${unitConsumed ?? '--'}", CommonImagePath.unitconsumed),
-        _infoCard(
-            "Output Power", "${outputPower}", CommonImagePath.poweroutput),
+  //       _infoCard(
+  //           "Units ", "${unitConsumed ?? '--'}", CommonImagePath.unitconsumed),
+  //       _infoCard(
+  //           "Output Power", "${outputPower}", CommonImagePath.poweroutput),
 
-        _infoCard("Duration", "${duration}", CommonImagePath.poweroutput),
-      ],
-    );
-  }
+  //       _infoCard("Duration", "${duration}", CommonImagePath.poweroutput),
+  //     ],
+  //   );
+  // }
 
   Widget _infoCard(String title, String value, String image) {
     return Container(
@@ -2091,6 +2139,7 @@ class SessionChargingArgs {
   final String? ConnectorGunID;
   final bool? isActive; //1 for Active otherwise 0
   final String? authorizationReference;
+ final String? connectorName;
 
   SessionChargingArgs(
       {required this.sessionId,
@@ -2102,6 +2151,7 @@ class SessionChargingArgs {
       required this.endMeterReading,
       required this.duration,
       required this.stationName,
+      this.connectorName,
       required this.ConnectorGunID,
       this.authorizationReference,
       this.isActive = false});

@@ -333,7 +333,7 @@ String getModelName(String? id) {
   print("EV Models Count: ${evModels.length}");
 
   for (final e in evModels) {
-    print("${e.recId} -> ${e.modelName}");
+    // print("${e.recId} -> ${e.modelName}");
   }
 
   try {
