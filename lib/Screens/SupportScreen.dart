@@ -190,7 +190,7 @@ class SupportScreen extends StatelessWidget {
                     ),
                     _supportTile(
                       CommonImagePath.callwhite,
-                      "8655471696",
+                      "+91-9372287038",
                       () {},
                       showDivider: true,
                     ),

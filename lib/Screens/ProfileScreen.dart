@@ -659,8 +659,8 @@ class _ProfileScreenState extends State<ProfileScreen>
                          
                           Text(
                             Platform.isIOS
-                                ? 'Version: 1.1.7'
-                                : 'Version: 1.2.9',
+                                ? 'Version: 1.2.5'//1.1.8
+                                : 'Version: 1.3.3',//1.2.9
                             style: const TextStyle(
                               fontSize: 12,
                               color: mutedText,

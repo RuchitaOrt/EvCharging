@@ -251,14 +251,14 @@ context.read<ProfileProvider>().loadProfile(context);
                // Wallet balance
                Row(
                  children: [
-                     const Text(
-                 'UAT',
-                 style: TextStyle(
-                   color: Colors.white,
-                   fontSize: 12,
-                   fontWeight: FontWeight.bold,
-                 ),
-               ),
+              //        const Text(
+              //    'UAT',
+              //    style: TextStyle(
+              //      color: Colors.white,
+              //      fontSize: 12,
+              //      fontWeight: FontWeight.bold,
+              //    ),
+              //  ),
                SizedBox(width: 10,),
                 Consumer<WalletProvider>(
   builder: (context, walletProvider, child) {
